@@ -1,0 +1,216 @@
+---
+title: "Assignment 4 K-Means Clustering"
+author: "Marvelle H"
+date: "2025-10-21"
+output: html_document
+---
+
+###Loading in any libraries needed
+```{r setup, include=FALSE}
+# Setup
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE)
+set.seed(123) 
+
+# Libraries possibly needed for plotting
+library(stats)
+
+# For dataset
+library(dplyr)
+
+# for plot graph
+library(ggplot2)
+
+# Clustering
+library(factoextra)
+
+```
+
+
+
+
+#Loading the dataset Pharmaceticals
+
+```{r load-data}
+# Load the dataset (make sure it's in the same folder as this Rmd file)
+Pharmaceuticals <- read.csv("Pharmaceuticals.csv", stringsAsFactors = FALSE)
+
+# Preview the first few rows
+head(Pharmaceuticals)
+
+# Check structure
+str(Pharmaceuticals)
+
+# Summary of data
+summary(Pharmaceuticals)
+
+
+```
+
+##Preparing the data for clustering
+
+#Selecting numeric columns 1-9 for clustering \# 3. Select and scale numeric variables
+
+```{r clean-scale}
+# Select numeric columns (1–9)
+X <- Pharmaceuticals[, 3:11]
+
+# Check structure and summary
+str(X)
+summary(X)
+
+# Convert to numeric (in case something got read as text)
+X <- data.frame(lapply(X, function(x) as.numeric(as.character(x))))
+
+# Check for missing values
+colSums(is.na(X))
+
+# If there are any missing values, replace them with the column mean
+X[is.na(X)] <- NA  # keep this line for checking
+
+# Optionally impute missing values (if any)
+for (i in 1:ncol(X)) {
+  X[is.na(X[, i]), i] <- mean(X[, i], na.rm = TRUE)
+}
+
+# Now scale the clean numeric data
+X_scaled <- scale(X)
+
+# View the first few rows
+head(X_scaled)
+```
+
+# 4. Determine optimal number of clusters
+
+
+
+```{r elbow-fix, fig.width=7, fig.height=3.5}
+
+# Install and load necessary packages
+if (!require(factoextra)) install.packages("factoextra")
+library(factoextra)
+
+# Double-check data type
+is.numeric(X_scaled)
+
+
+
+```
+
+
+
+
+```{r Execution check}
+# Checking the chunk execution
+
+X <- Pharmaceuticals[, 3:11]
+X <- data.frame(lapply(X, function(x) as.numeric(as.character(x))))
+for (i in 1:ncol(X)) X[is.na(X[, i]), i] <- mean(X[, i], na.rm = TRUE)
+X_scaled <- scale(X)
+
+
+```
+
+# 5 Running K-means
+
+
+```{r kmeans, message=FALSE}
+
+
+set.seed(123)
+km3 <- kmeans(X_scaled, centers = 3, nstart = 50)
+
+```
+
+
+
+# 6 Vizualization
+
+
+
+
+```{r pca, message=FALSE}
+# Perform PCA
+pc <- prcomp(X_scaled, scale. = TRUE)
+
+# Create a data frame with PCA results
+pca_df <- data.frame(
+  PC1 = pc$x[, 1],
+  PC2 = pc$x[, 2],
+  Cluster = as.factor(km3$cluster),
+  Firm = rownames(Pharmaceuticals)
+)
+
+head(pca_df)
+```
+
+
+```{r pca-visual, fig.width=7, fig.height=5}
+library(ggplot2)
+
+
+
+## Create a dataframe with PC1, PC2, and the cluster labels
+pca_df <- data.frame(
+  PC1 = pc$x[, 1],
+  PC2 = pc$x[, 2],
+  Cluster = as.factor(km3$cluster),
+  Firm = rownames(Pharmaceuticals)
+  )
+
+# Plot PCA scatter with labels
+ggplot(pca_df, aes(x = PC1, y = PC2, color = Cluster)) +
+  geom_point(size = 2) +
+  geom_text(aes(label = Firm), hjust = 0.4, vjust = -0.8, size = 2) +
+  labs(
+    title = "PCA Plot of Pharmaceutical Firms (K-means Clusters)",
+    x = "Principal Component 1",
+    y = "Principal Component 2",
+    color = ""
+  ) +
+  theme_minimal()
+```
+
+
+
+# 7 Visualization for unused variables 10-12
+
+```{r analyze-extra-vars}
+# Assuming columns 10–12 are:
+# 10: Median recommendation
+# 11: Headquarters location
+# 12: Stock exchange
+
+# Add cluster assignments to the main data frame
+Pharmaceuticals$Cluster <- as.factor(km3$cluster)
+
+# View cross-tabs and summaries for these categorical variables
+table(Pharmaceuticals$Cluster, Pharmaceuticals[, 10])  # Median recommendation
+table(Pharmaceuticals$Cluster, Pharmaceuticals[, 11])  # Headquarters
+table(Pharmaceuticals$Cluster, Pharmaceuticals[, 12])  # Stock exchange
+
+# If column 10 is numeric, visualize with a boxplot
+if (is.numeric(Pharmaceuticals[, 10])) {
+  ggplot(Pharmaceuticals, aes(x = Cluster, y = Pharmaceuticals[, 10], fill = Cluster)) +
+    geom_boxplot() +
+    labs(
+      title = "Median by Cluster",
+      x = "Cluster",
+      y = "Median Recommendation"
+    ) +
+    theme_minimal()
+}
+
+```
+
+
+# I'm trying my best. 
+
+
+
+
+
+
+
+
+
+
